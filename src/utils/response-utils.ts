@@ -86,6 +86,24 @@ export const cleanAIResponse = async (
         if ("value" in v) {
           deserializedValue = v.value;
           note = v.note;
+          if (
+            field.question.type === "dateTime" &&
+            deserializedValue !== null
+          ) {
+            const values = Array.isArray(deserializedValue)
+              ? deserializedValue
+              : [deserializedValue];
+            if (
+              !values.every(
+                (value) =>
+                  typeof value === "string" &&
+                  Number.isFinite(new Date(value).getTime()),
+              )
+            ) {
+              processAiResponse.failed[k] = ["Invalid date/time value"];
+              return null;
+            }
+          }
           processAiResponse.successful[k] = { value: deserializedValue, note };
         } else if (structure) {
           const deserialized = await structure.deserialize(
