@@ -292,6 +292,12 @@ export const updateFieldValue = (
     ...(src && typeof src === "object" ? src : {}),
     type: "quantity" as const,
   });
+  const isDateTime = field.question.type === "dateTime";
+  const wrapDateTime = (existing: unknown, value: unknown) => ({
+    ...(existing && typeof existing === "object" ? existing : {}),
+    type: "dateTime" as const,
+    value: typeof value === "string" ? new Date(value) : value,
+  });
 
   setFormState((formState: any) =>
     formState.map((qn: any) => ({
@@ -316,28 +322,39 @@ export const updateFieldValue = (
                     : Array.isArray(val)
                       ? val.map((v, i) => wrapQuantity(response.values[i], v))
                       : []
-                  : !field.question.repeats
-                    ? response.values.length
-                      ? response.values.map((v: any, i: number) =>
-                          i === 0
-                            ? {
-                                ...v,
-                                value: val,
-                              }
-                            : v,
-                        )
-                      : [
-                          {
-                            type: field.question.structured_type || typeof val,
-                            value: val,
-                          },
-                        ]
-                    : val && Array.isArray(val)
-                      ? val.map((v) => ({
-                          type: field.question.structured_type || typeof v,
-                          value: v,
-                        }))
-                      : [],
+                  : isDateTime
+                    ? !field.question.repeats
+                      ? val
+                        ? [wrapDateTime(response.values[0], val)]
+                        : []
+                      : Array.isArray(val)
+                        ? val.map((v: any, i: number) =>
+                            wrapDateTime(response.values[i], v),
+                          )
+                        : []
+                    : !field.question.repeats
+                      ? response.values.length
+                        ? response.values.map((v: any, i: number) =>
+                            i === 0
+                              ? {
+                                  ...v,
+                                  value: val,
+                                }
+                              : v,
+                          )
+                        : [
+                            {
+                              type:
+                                field.question.structured_type || typeof val,
+                              value: val,
+                            },
+                          ]
+                      : val && Array.isArray(val)
+                        ? val.map((v) => ({
+                            type: field.question.structured_type || typeof v,
+                            value: v,
+                          }))
+                        : [],
               note,
             }
           : response,
